@@ -24,8 +24,17 @@ type list struct {
 	configFactory *config.ConfigFactory
 }
 
+// ContextListItem is a context as shown by `context list`. It has no JWT field,
+// so no output format can print the saved token.
+type ContextListItem struct {
+	Name              string
+	OrganisationId    string
+	URLOverwrite      string
+	DisableReferences bool
+}
+
 func init() {
-	utils.RegisterResource(config.Context{}, []string{"Name", "OrganisationId"})
+	utils.RegisterResource(ContextListItem{}, []string{"Name", "OrganisationId"})
 }
 
 func NewList(c *config.ConfigFactory) *cobra.Command {
@@ -45,14 +54,26 @@ func NewList(c *config.ConfigFactory) *cobra.Command {
 func (l *list) Run(cmd *cobra.Command, args []string) {
 	l.configFactory.LoadConfig()
 
-	contextSlice := make([]config.Context, 0, len(l.configFactory.Config.Contexts))
-	for _, c := range l.configFactory.Config.Contexts {
-		if c.Name == l.configFactory.Config.ActiveContext {
-			c.Name = "*" + c.Name
+	l.configFactory.Print(listItems(l.configFactory.Config))
+}
+
+// listItems converts the saved contexts to list rows, prefixing the active
+// context's name with "*".
+func listItems(cfg *config.Config) []ContextListItem {
+	items := make([]ContextListItem, 0, len(cfg.Contexts))
+	for _, c := range cfg.Contexts {
+		name := c.Name
+		if name == cfg.ActiveContext {
+			name = "*" + name
 		}
 
-		contextSlice = append(contextSlice, c)
+		items = append(items, ContextListItem{
+			Name:              name,
+			OrganisationId:    c.OrganisationId,
+			URLOverwrite:      c.URLOverwrite,
+			DisableReferences: c.DisableReferences,
+		})
 	}
 
-	l.configFactory.Print(contextSlice)
+	return items
 }

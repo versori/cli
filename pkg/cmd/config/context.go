@@ -14,9 +14,12 @@
 package config
 
 type Context struct {
-	Name              string `yaml:"name"`
-	OrganisationId    string `yaml:"organisation_id"`
-	JWT               string `yaml:"jwt"`
+	Name           string `yaml:"name"`
+	OrganisationId string `yaml:"organisation_id"`
+	// The yaml tag saves the token to the config file; the json tag keeps it
+	// out of command output (-o json and -o yaml both marshal through JSON).
+	// Do not remove either.
+	JWT               string `yaml:"jwt" json:"-"`
 	URLOverwrite      string `yaml:"url_overwrite"`
 	DisableReferences bool   `yaml:"disable_references,omitempty"`
 }
